@@ -72,7 +72,7 @@ export function EditPatientModal({ patient, onClose, onUpdated }: Props) {
     setIsSubmitting(false);
 
     if (res.ok) {
-      onUpdated({ ...res.data, emergency_contact: patient.emergency_contact });
+      onUpdated(res.data);
       return;
     }
     setSubmitError(res.error.message);

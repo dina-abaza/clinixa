@@ -78,12 +78,16 @@ export function PaymentsPage() {
 
   const readyItems = readyQuery.data?.ok ? readyQuery.data.data.items : [];
   const isReadyLoading = readyQuery.isLoading;
-  const isReadyEmpty = !isReadyLoading && readyItems.length === 0;
+  // lib/api هنا دايمًا بيحل بـ {ok:false} بدل ما يعمل throw، فالإشارة الحقيقية
+  // للفشل هي res.data.ok === false بعد التحميل، مش react-query's isError.
+  const isReadyError = !isReadyLoading && readyQuery.data !== undefined && !readyQuery.data.ok;
+  const isReadyEmpty = !isReadyLoading && !isReadyError && readyItems.length === 0;
 
   const items = outstandingQuery.data?.ok ? outstandingQuery.data.data.items : [];
   const totalOutstanding = outstandingQuery.data?.ok ? outstandingQuery.data.data.total_outstanding : 0;
   const isLoading = outstandingQuery.isLoading;
-  const isEmpty = !isLoading && items.length === 0;
+  const isError = !isLoading && outstandingQuery.data !== undefined && !outstandingQuery.data.ok;
+  const isEmpty = !isLoading && !isError && items.length === 0;
 
   const summary = summaryQuery.data?.ok ? summaryQuery.data.data : null;
 
@@ -151,7 +155,14 @@ export function PaymentsPage() {
 
       {tab === 'readyForCheckout' && (
         <div className="table-card glass">
-          {isReadyEmpty ? (
+          {isReadyError ? (
+            <div className="empty-state">
+              <div className="empty-icon" aria-hidden="true">
+                <svg width={24} height={24}><use href="#i-alert-triangle" /></svg>
+              </div>
+              <h2 className="empty-title">{t('common.loadError')}</h2>
+            </div>
+          ) : isReadyEmpty ? (
             <div className="empty-state">
               <div className="empty-icon" aria-hidden="true">
                 <svg width={24} height={24}><use href="#i-check-circle" /></svg>
@@ -215,7 +226,14 @@ export function PaymentsPage() {
 
       {tab === 'outstanding' && (
         <div className="table-card glass">
-          {isEmpty ? (
+          {isError ? (
+            <div className="empty-state">
+              <div className="empty-icon" aria-hidden="true">
+                <svg width={24} height={24}><use href="#i-alert-triangle" /></svg>
+              </div>
+              <h2 className="empty-title">{t('common.loadError')}</h2>
+            </div>
+          ) : isEmpty ? (
             <div className="empty-state">
               <div className="empty-icon" aria-hidden="true">
                 <svg width={24} height={24}><use href="#i-check-circle" /></svg>
@@ -295,6 +313,12 @@ export function PaymentsPage() {
 
       {tab === 'daySummary' && (
         <>
+          {!summaryQuery.isLoading && summaryQuery.data !== undefined && !summaryQuery.data.ok && (
+            <p className="field-error" style={{ display: 'flex', marginBottom: 'var(--space-3)' }}>
+              <svg width={14} height={14} aria-hidden="true"><use href="#i-alert-circle" /></svg>
+              <span>{t('common.loadError')}</span>
+            </p>
+          )}
           <div className="stat-grid">
             <div className="stat-card glass tone-a">
               <div className="stat-top">
@@ -356,6 +380,12 @@ export function PaymentsPage() {
                 <p className="field-error" style={{ display: 'flex', marginTop: 'var(--space-3)' }}>
                   <svg width={14} height={14} aria-hidden="true"><use href="#i-alert-circle" /></svg>
                   <span>{closeDayMutation.data.error.message}</span>
+                </p>
+              )}
+              {reopenDayMutation.data && !reopenDayMutation.data.ok && (
+                <p className="field-error" style={{ display: 'flex', marginTop: 'var(--space-3)' }}>
+                  <svg width={14} height={14} aria-hidden="true"><use href="#i-alert-circle" /></svg>
+                  <span>{reopenDayMutation.data.error.message}</span>
                 </p>
               )}
             </div>

@@ -46,26 +46,26 @@ export function LicenseStep({ form }: Props) {
       {/* صندوق كود الجهاز */}
       <div className="challenge-box">
         <div className="challenge-head">
-          <span className="challenge-title">كود طلب التفعيل الخاص بهذا الجهاز:</span>
+          <span className="challenge-title">{t('setup.license.challengeTitle')}</span>
           {challengeCode && (
             <button
               type="button"
               className="btn-copy-code"
               onClick={handleCopy}
             >
-              {copied ? '✅ تم النسخ' : '📋 نسخ الكود'}
+              {copied ? t('setup.license.copied') : t('setup.license.copyCode')}
             </button>
           )}
         </div>
         <div className="challenge-code-row">
           <span className="challenge-code-val">
-            {challengeCode || 'جاري توليد كود الجهاز...'}
+            {challengeCode || t('setup.license.generatingCode')}
           </span>
         </div>
       </div>
 
       <div className={`form-field${invalid ? ' invalid' : ''}`}>
-        <label htmlFor="licKey">كود التفعيل (أو مفتاح التثبيت)</label>
+        <label htmlFor="licKey">{t('setup.license.fieldLabel')}</label>
         <div className="input-wrap">
           <span className="lead-icon" aria-hidden="true">
             <svg width={20} height={20}>
@@ -103,7 +103,7 @@ export function LicenseStep({ form }: Props) {
           <svg width={14} height={14} aria-hidden="true">
             <use href="#i-help" />
           </svg>
-          <span>انسخ كود الجهاز بالأعلى وأرسله للمطور لاستلام كود التفعيل الخاص بجهازك.</span>
+          <span>{t('setup.license.deviceCodeHint')}</span>
         </p>
       </div>
     </div>

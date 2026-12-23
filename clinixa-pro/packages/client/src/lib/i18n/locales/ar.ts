@@ -9,6 +9,9 @@ export const ar = {
     version: 'الإصدار',
     clinixaLogo: 'شعار Clinixa',
     cancel: 'إلغاء',
+    confirm: 'تأكيد',
+    loadError: 'حصلت مشكلة أثناء تحميل البيانات. جرّب تاني.',
+    actionError: 'حصلت مشكلة أثناء تنفيذ العملية. جرّب تاني.',
     save: 'حفظ',
     saving: 'جاري الحفظ…',
     clearFilter: 'مسح الفلترة',
@@ -43,6 +46,12 @@ export const ar = {
       errorRequired: 'اكتب مفتاح الترخيص',
       errorInvalid: 'المفتاح مش مظبوط',
       hint: 'المفتاح اتبعتلك مع رابط التحميل. بيتطلب مرة واحدة بس.',
+      challengeTitle: 'كود طلب التفعيل الخاص بهذا الجهاز:',
+      copyCode: '📋 نسخ الكود',
+      copied: '✅ تم النسخ',
+      generatingCode: 'جاري توليد كود الجهاز...',
+      fieldLabel: 'كود التفعيل (أو مفتاح التثبيت)',
+      deviceCodeHint: 'انسخ كود الجهاز بالأعلى وأرسله للمطور لاستلام كود التفعيل الخاص بجهازك.',
     },
 
     clinic: {
@@ -310,6 +319,17 @@ export const ar = {
     toasts: {
       created: 'تم إضافة {{name}} بنجاح',
       bulkDeactivated: 'تم تعطيل {{count}} مريض',
+      bulkDeactivatePartialFail: 'اتعطّل {{success}} وفشل تعطيل {{failed}} من {{total}}',
+      bulkDeactivateAllFail: 'فشل تعطيل كل المرضى المحددين ({{total}})',
+      toggleActiveFailed: 'حصلت مشكلة، جرّب تاني',
+    },
+    bulkDeactivateConfirm: {
+      title: 'تعطيل {{count}} مريض؟',
+      message: 'هيتم تعطيل {{count}} مريض من المحددين. تقدر تفعّلهم تاني في أي وقت من نفس القائمة.',
+    },
+    deactivateConfirm: {
+      title: 'تعطيل {{name}}؟',
+      message: 'هيتم تعطيل المريض ده. تقدر تفعّله تاني في أي وقت.',
     },
     fields: {
       nameAr: 'اسم المريض',
@@ -386,6 +406,11 @@ export const ar = {
       radReportPlaceholder: 'التقرير (اختياري)',
       stop: 'إيقاف',
       refill: 'تجديد',
+      confirmStopTitle: 'إيقاف الدواء؟',
+      confirmStopMessage: 'متأكد إنك عايز توقّف الدواء ده؟',
+      confirmRefillTitle: 'تجديد الدواء؟',
+      confirmRefillMessage: 'متأكد إنك عايز تجدد الدواء ده؟',
+      saveFailed: 'حصلت مشكلة أثناء الحفظ. جرّب تاني.',
       alertTypes: {
         allergy: 'حساسية',
         warning: 'تحذير دواء',
@@ -423,6 +448,7 @@ export const ar = {
     actions: {
       call: 'نداء',
       noshow: 'لم يحضر',
+      left: 'غادر',
       finish: 'إنهاء الكشف',
     },
     emptyTitle: 'مفيش حضور مسجّل في اليوم ده',
@@ -505,6 +531,11 @@ export const ar = {
       remainingAfter: 'المتبقي بعد الدفعة: {{amount}}',
       dueAmount: 'عليه {{amount}} ج.م',
       submit: 'حفظ الدفعة',
+      draftHint: {
+        message: 'فيه مسودة دفعة محفوظة لنفس المريض من قبل.',
+        resume: 'استكمال',
+        discard: 'حذف المسودة',
+      },
     },
     receipt: {
       title: 'تم تسجيل الدفعة',
@@ -594,6 +625,9 @@ export const ar = {
         subtitle: 'الصلاحيات دي بتستبدل كل الصلاحيات القديمة بالكامل.',
         submit: 'حفظ الصلاحيات',
       },
+      presets: {
+        label: 'ابدأ بقالب جاهز (تقدر تعدّل بعده)',
+      },
       tempPasswordModal: {
         title: 'كلمة السر المؤقتة',
         subtitle: 'اكتب كلمة السر دي أو صوّرها دلوقتي — مش هتظهر تاني بعد إغلاق النافذة دي.',
@@ -619,6 +653,7 @@ export const ar = {
         passwordReset: 'تم إعادة تعيين كلمة السر بنجاح',
         activated: 'تم تفعيل الحساب',
         deactivated: 'تم تعطيل الحساب',
+        branchChanged: 'تم ربط الموظف بالفرع بنجاح',
       },
     },
     branches: {
@@ -638,6 +673,10 @@ export const ar = {
       addModal: { title: 'فرع جديد', subtitle: 'بيانات الفرع الأساسية.', submit: 'حفظ الفرع' },
       editModal: { title: 'تعديل الفرع', subtitle: 'تعديل بيانات {{name}}.' },
       toasts: { created: 'تم إضافة الفرع بنجاح', updated: 'تم تعديل الفرع بنجاح' },
+      confirmDeactivate: {
+        title: 'تعطيل الفرع',
+        message: 'متأكد إنك عايز تعطّل فرع «{{name}}»؟ الموظفين والمرضى المرتبطين بالفرع ده هيفضلوا مرتبطين بيه، لكن مش هيظهر كخيار فرع نشط في الشاشات التانية.',
+      },
     },
     settings: {
       clinicSection: 'بيانات العيادة',
@@ -646,6 +685,27 @@ export const ar = {
       syncModes: { none: 'فرع واحد (بدون مزامنة)', local_server: 'سيرفر محلي', external_hosting: 'استضافة خارجية' },
       save: 'حفظ التغييرات',
       toasts: { saved: 'تم تحديث الإعدادات والأسعار بنجاح' },
+      sync: {
+        connected: 'تم الاتصال بـ MongoDB Atlas بنجاح',
+        failed: 'فشل اتصال MongoDB Atlas',
+        requestFailed: 'تعذر إرسال طلب اختبار الاتصال إلى السيرفر',
+        toggle: {
+          offHint: 'المزامنة متوقفة — حددها من هنا عند الحاجة.',
+          onHint: 'المزامنة مفعّلة عبر MongoDB / مزامنة الفروع.',
+          enable: 'تفعيل',
+          disable: 'إيقاف',
+        },
+        mongo: {
+          title: 'مزامنة الفروع عبر MongoDB Atlas',
+          hint: 'يتم حفظ الرابط مشفراً على هذا الجهاز فقط، ولا يتم عرضه أو طباعته في السجلات.',
+          uriLabel: 'رابط MongoDB Atlas',
+          notChecked: 'غير متحقق',
+          connectionOk: 'الاتصال يعمل',
+          enterUriHint: 'أدخل الرابط لاختبار الاتصال',
+          testing: 'جاري الاختبار...',
+          saveAndTest: 'حفظ واختبار الاتصال',
+        },
+      },
     },
     backup: {
       destinationLabel: 'الوجهة الافتراضية',
@@ -693,10 +753,36 @@ export const ar = {
       toasts: {
         backupOk: 'تمت عملية النسخ الاحتياطي بنجاح',
         backupFailed: 'فشلت عملية النسخ الاحتياطي',
+        driveBackupOk: 'تم إنشاء النسخة الاحتياطية ورفعها إلى Google Drive بنجاح',
+        driveBackupFailed: 'فشل رفع النسخة إلى Google Drive — يرجى مراجعة سجل النسخ',
         restoreOk: 'تمت استعادة النسخة الاحتياطية بنجاح',
         destinationSaved: 'تم حفظ الوجهة الافتراضية',
         driveSettingsSaved: 'تم حفظ إعدادات Google Drive بنجاح',
         driveSettingsDeleted: 'تم مسح إعدادات Google Drive وتعطيل المزامنة',
+        scheduleSaved: 'تم حفظ جدولة النسخ الدوري بنجاح',
+        folderPickerFailed: 'تعذر فتح نافذة اختيار المجلد',
+        filePickerFailed: 'تعذر فتح نافذة اختيار الملف',
+      },
+      schedule: {
+        sectionTitle: 'النسخ الدوري',
+        enable: 'تفعيل النسخ الدوري',
+        frequencyLabel: 'التكرار',
+        frequencies: { minutely: 'كل دقيقة', hourly: 'كل ساعة', daily: 'يومياً', weekly: 'أسبوعياً' },
+        minuteWithinHourLabel: 'الدقيقة داخل كل ساعة',
+        timeLabel: 'الوقت',
+        dayOfWeekLabel: 'يوم الأسبوع',
+        days: {
+          sun: 'الأحد', mon: 'الإثنين', tue: 'الثلاثاء', wed: 'الأربعاء', thu: 'الخميس', fri: 'الجمعة', sat: 'السبت',
+        },
+        folderLabel: 'مجلد النسخ التلقائي (اختياري)',
+        folderPlaceholder: 'يستخدم المجلد الافتراضي إذا تُرك فارغاً',
+        chooseFolder: 'اختيار مجلد',
+        changeFolder: 'تغيير المجلد',
+        useDefaultFolder: 'استخدام المجلد الافتراضي',
+        passwordLabel: 'كلمة مرور النسخة (اختياري)',
+        passwordPlaceholderSaved: 'محفوظة - اكتب قيمة جديدة للتغيير',
+        passwordPlaceholderEmpty: 'بدون تشفير إذا تُرك فارغاً',
+        save: 'حفظ الجدولة',
       },
       googleDrive: {
         sectionTitle: 'إعدادات Google Drive',

@@ -45,6 +45,8 @@ export function PatientFinanceTab({ patientId, patientName, due }: Props) {
 
   const charges = chargesQuery.data?.ok ? chargesQuery.data.data.items : [];
   const payments = paymentsQuery.data?.ok ? paymentsQuery.data.data.items : [];
+  const chargesError = chargesQuery.isError || chargesQuery.data?.ok === false;
+  const paymentsError = paymentsQuery.isError || paymentsQuery.data?.ok === false;
 
   function invalidate() {
     queryClient.invalidateQueries({ queryKey: ['charges', patientId] });
@@ -86,7 +88,9 @@ export function PatientFinanceTab({ patientId, patientName, due }: Props) {
             <span className="panel-head cnt-badge">{charges.length}</span>
           </div>
           <div className="card-body">
-            {charges.length === 0 ? (
+            {chargesError ? (
+              <p className="detail-value" style={{ margin: 0, color: 'var(--color-status-error-text)' }}>{t('common.loadError')}</p>
+            ) : charges.length === 0 ? (
               <p className="detail-value muted" style={{ margin: 0 }}>—</p>
             ) : (
               <ul className="fin-list">
@@ -110,7 +114,9 @@ export function PatientFinanceTab({ patientId, patientName, due }: Props) {
             <span className="panel-head cnt-badge">{payments.length}</span>
           </div>
           <div className="card-body">
-            {payments.length === 0 ? (
+            {paymentsError ? (
+              <p className="detail-value" style={{ margin: 0, color: 'var(--color-status-error-text)' }}>{t('common.loadError')}</p>
+            ) : payments.length === 0 ? (
               <p className="detail-value muted" style={{ margin: 0 }}>—</p>
             ) : (
               <ul className="fin-list">

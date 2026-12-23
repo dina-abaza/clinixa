@@ -23,6 +23,7 @@ export function InventoryPage() {
   const [editItem, setEditItem] = useState<InventoryItem | null>(null);
   const [adjustItem, setAdjustItem] = useState<InventoryItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastType, setToastType] = useState<'ok' | 'err'>('ok');
 
   useEffect(() => {
     if (!openRowMenu) return;
@@ -44,7 +45,17 @@ export function InventoryPage() {
 
   const toggleActiveMutation = useMutation({
     mutationFn: ({ id, is_active }: { id: string; is_active: boolean }) => updateInventoryItem(id, { is_active }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['inventory'] }),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['inventory'] });
+      if (!res.ok) {
+        setToastType('err');
+        setToast(res.error.message);
+      }
+    },
+    onError: () => {
+      setToastType('err');
+      setToast(t('common.actionError'));
+    },
   });
 
   const allItems = inventoryQuery.data?.ok ? inventoryQuery.data.data.items : [];
@@ -52,7 +63,10 @@ export function InventoryPage() {
     ? allItems.filter((item) => item.name_ar.includes(filter.trim()) || item.name_en?.toLowerCase().includes(filter.trim().toLowerCase()))
     : allItems;
   const isLoading = inventoryQuery.isLoading;
-  const isEmpty = !isLoading && items.length === 0;
+  // lib/api هنا دايمًا بيحل بـ {ok:false} بدل throw — إشارة الفشل الحقيقية
+  // هي res.data.ok === false بعد التحميل، مش react-query's isError.
+  const isError = !isLoading && inventoryQuery.data !== undefined && !inventoryQuery.data.ok;
+  const isEmpty = !isLoading && !isError && items.length === 0;
 
   function invalidate() {
     queryClient.invalidateQueries({ queryKey: ['inventory'] });
@@ -61,18 +75,21 @@ export function InventoryPage() {
   function handleCreated() {
     setShowAddModal(false);
     invalidate();
+    setToastType('ok');
     setToast(t('inventory.toasts.created'));
   }
 
   function handleUpdated() {
     setEditItem(null);
     invalidate();
+    setToastType('ok');
     setToast(t('inventory.toasts.updated'));
   }
 
   function handleAdjusted() {
     setAdjustItem(null);
     invalidate();
+    setToastType('ok');
     setToast(t('inventory.toasts.qtyAdjusted'));
   }
 
@@ -112,7 +129,14 @@ export function InventoryPage() {
           </div>
         </div>
 
-        {isEmpty ? (
+        {isError ? (
+          <div className="empty-state">
+            <div className="empty-icon" aria-hidden="true">
+              <svg width={24} height={24}><use href="#i-alert-triangle" /></svg>
+            </div>
+            <h2 className="empty-title">{t('common.loadError')}</h2>
+          </div>
+        ) : isEmpty ? (
           <div className="empty-state">
             <div className="empty-icon" aria-hidden="true">
               <svg width={24} height={24}><use href="#i-package" /></svg>
@@ -222,8 +246,8 @@ export function InventoryPage() {
       {editItem && <EditInventoryItemModal item={editItem} onClose={() => setEditItem(null)} onUpdated={handleUpdated} />}
       {adjustItem && <AdjustQtyModal item={adjustItem} onClose={() => setAdjustItem(null)} onAdjusted={handleAdjusted} />}
 
-      <div className={`ok-toast${toast ? ' on' : ''}`} role="status">
-        <svg width={18} height={18} aria-hidden="true"><use href="#i-check-circle" /></svg>
+      <div className={`ok-toast${toast ? ' on' : ''}${toastType === 'err' ? ' err' : ''}`} role="status">
+        <svg width={18} height={18} aria-hidden="true"><use href={toastType === 'err' ? '#i-alert-triangle' : '#i-check-circle'} /></svg>
         <span>{toast}</span>
       </div>
     </>

@@ -9,6 +9,9 @@ export const en = {
     version: 'Version',
     clinixaLogo: 'Clinixa logo',
     cancel: 'Cancel',
+    confirm: 'Confirm',
+    loadError: 'Something went wrong while loading. Please try again.',
+    actionError: 'Something went wrong performing this action. Please try again.',
     save: 'Save',
     saving: 'Saving…',
     clearFilter: 'Clear filter',
@@ -43,6 +46,12 @@ export const en = {
       errorRequired: 'Enter the license key',
       errorInvalid: 'This key is not valid',
       hint: 'The key was sent with your download link. It is requested only once.',
+      challengeTitle: "This device's activation request code:",
+      copyCode: '📋 Copy code',
+      copied: '✅ Copied',
+      generatingCode: 'Generating device code...',
+      fieldLabel: 'Activation code (or installation key)',
+      deviceCodeHint: 'Copy the device code above and send it to the developer to receive your activation code.',
     },
 
     clinic: {
@@ -309,6 +318,17 @@ export const en = {
     toasts: {
       created: '{{name}} added successfully',
       bulkDeactivated: '{{count}} patients deactivated',
+      bulkDeactivatePartialFail: '{{success}} deactivated, {{failed}} of {{total}} failed',
+      bulkDeactivateAllFail: 'Failed to deactivate all {{total}} selected patients',
+      toggleActiveFailed: 'Something went wrong, please try again',
+    },
+    bulkDeactivateConfirm: {
+      title: 'Deactivate {{count}} patients?',
+      message: 'This will deactivate {{count}} selected patients. You can reactivate them anytime from this list.',
+    },
+    deactivateConfirm: {
+      title: 'Deactivate {{name}}?',
+      message: 'This patient will be deactivated. You can reactivate them anytime.',
     },
     fields: {
       nameAr: 'Patient name',
@@ -385,6 +405,11 @@ export const en = {
       radReportPlaceholder: 'Report (optional)',
       stop: 'Stop',
       refill: 'Refill',
+      confirmStopTitle: 'Stop this medication?',
+      confirmStopMessage: 'Are you sure you want to stop this medication?',
+      confirmRefillTitle: 'Refill this medication?',
+      confirmRefillMessage: 'Are you sure you want to refill this medication?',
+      saveFailed: 'Something went wrong while saving. Please try again.',
       alertTypes: {
         allergy: 'Allergy',
         warning: 'Drug warning',
@@ -422,6 +447,7 @@ export const en = {
     actions: {
       call: 'Call',
       noshow: 'No-show',
+      left: 'Left',
       finish: 'Finish visit',
     },
     emptyTitle: 'No attendance recorded for this day',
@@ -504,6 +530,11 @@ export const en = {
       remainingAfter: 'Remaining after this: {{amount}}',
       dueAmount: 'Owes EGP {{amount}}',
       submit: 'Save payment',
+      draftHint: {
+        message: 'There is a saved payment draft for this same patient.',
+        resume: 'Resume',
+        discard: 'Discard draft',
+      },
     },
     receipt: {
       title: 'Payment recorded',
@@ -593,6 +624,9 @@ export const en = {
         subtitle: 'This fully replaces the previous permission set.',
         submit: 'Save permissions',
       },
+      presets: {
+        label: 'Start from a ready-made template (editable after)',
+      },
       tempPasswordModal: {
         title: 'Temporary Password',
         subtitle: 'Write down or screenshot this password now — it will not be shown again after closing this window.',
@@ -616,6 +650,7 @@ export const en = {
         passwordReset: 'Password reset successfully',
         activated: 'Account activated',
         deactivated: 'Account deactivated',
+        branchChanged: 'Employee linked to branch successfully',
       },
     },
     branches: {
@@ -635,6 +670,10 @@ export const en = {
       addModal: { title: 'New Branch', subtitle: 'Basic branch details.', submit: 'Save branch' },
       editModal: { title: 'Edit Branch', subtitle: "Editing {{name}}'s details." },
       toasts: { created: 'Branch added successfully', updated: 'Branch updated successfully' },
+      confirmDeactivate: {
+        title: 'Deactivate branch',
+        message: 'Deactivate branch "{{name}}"? Employees and patients linked to this branch will stay linked, but it will no longer appear as an active branch option elsewhere.',
+      },
     },
     settings: {
       clinicSection: 'Clinic details',
@@ -643,6 +682,27 @@ export const en = {
       syncModes: { none: 'Single branch (no sync)', local_server: 'Local server', external_hosting: 'External hosting' },
       save: 'Save changes',
       toasts: { saved: 'Settings and prices updated successfully' },
+      sync: {
+        connected: 'Connected to MongoDB Atlas successfully',
+        failed: 'MongoDB Atlas connection failed',
+        requestFailed: 'Could not send the connection test request to the server',
+        toggle: {
+          offHint: 'Sync is off — enable it here when needed.',
+          onHint: 'Sync is on via MongoDB / branch sync.',
+          enable: 'Enable',
+          disable: 'Disable',
+        },
+        mongo: {
+          title: 'Branch sync via MongoDB Atlas',
+          hint: 'The connection string is stored encrypted on this device only, and is never shown or printed in logs.',
+          uriLabel: 'MongoDB Atlas connection string',
+          notChecked: 'Not checked',
+          connectionOk: 'Connection is working',
+          enterUriHint: 'Enter the connection string to test it',
+          testing: 'Testing...',
+          saveAndTest: 'Save & test connection',
+        },
+      },
     },
     backup: {
       destinationLabel: 'Default destination',
@@ -690,10 +750,36 @@ export const en = {
       toasts: {
         backupOk: 'Backup completed successfully',
         backupFailed: 'Backup failed',
+        driveBackupOk: 'Backup created and uploaded to Google Drive successfully',
+        driveBackupFailed: 'Failed to upload the backup to Google Drive — please check the backup history',
         restoreOk: 'Backup restored successfully',
         destinationSaved: 'Default destination saved',
         driveSettingsSaved: 'Google Drive settings saved successfully',
         driveSettingsDeleted: 'Google Drive settings cleared and sync disabled',
+        scheduleSaved: 'Automatic backup schedule saved successfully',
+        folderPickerFailed: 'Could not open the folder picker',
+        filePickerFailed: 'Could not open the file picker',
+      },
+      schedule: {
+        sectionTitle: 'Automatic backups',
+        enable: 'Enable automatic backups',
+        frequencyLabel: 'Frequency',
+        frequencies: { minutely: 'Every minute', hourly: 'Every hour', daily: 'Daily', weekly: 'Weekly' },
+        minuteWithinHourLabel: 'Minute within the hour',
+        timeLabel: 'Time',
+        dayOfWeekLabel: 'Day of week',
+        days: {
+          sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday',
+        },
+        folderLabel: 'Automatic backup folder (optional)',
+        folderPlaceholder: 'Uses the default folder if left empty',
+        chooseFolder: 'Choose folder',
+        changeFolder: 'Change folder',
+        useDefaultFolder: 'Use the default folder',
+        passwordLabel: 'Backup password (optional)',
+        passwordPlaceholderSaved: 'Saved - type a new value to change it',
+        passwordPlaceholderEmpty: 'No encryption if left empty',
+        save: 'Save schedule',
       },
       googleDrive: {
         sectionTitle: 'Google Drive Settings',

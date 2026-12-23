@@ -47,6 +47,7 @@ export function AttendancePage() {
   const [finishTarget, setFinishTarget] = useState<AttendanceQueueItem | null>(null);
   const [finishResult, setFinishResult] = useState<FinishAttendanceResponseData | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastType, setToastType] = useState<'ok' | 'err'>('ok');
 
   const date = tab === 'today' ? todayIso() : historyDate;
 
@@ -61,25 +62,47 @@ export function AttendancePage() {
     return () => clearTimeout(timer);
   }, [toast]);
 
+  function showErrorToast(message: string) {
+    setToastType('err');
+    setToast(message);
+  }
+
+  function showSuccessToast(message: string) {
+    setToastType('ok');
+    setToast(message);
+  }
+
   const callMutation = useMutation({
     mutationFn: (id: string) => callPatient(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['attendance'] }),
+    onError: () => showErrorToast(t('common.actionError')),
   });
 
   const noshowMutation = useMutation({
     mutationFn: (id: string) => setAttendanceStatus(id, 'noshow'),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['attendance'] }),
+    onError: () => showErrorToast(t('common.actionError')),
+  });
+
+  const leftMutation = useMutation({
+    mutationFn: (id: string) => setAttendanceStatus(id, 'left'),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['attendance'] }),
+    onError: () => showErrorToast(t('common.actionError')),
   });
 
   const items = queueQuery.data?.ok ? queueQuery.data.data.items : [];
   const waitingCount = items.filter((i) => i.status === 'waiting').length;
   const isLoading = queueQuery.isLoading;
-  const isEmpty = !isLoading && items.length === 0;
+  // الـAPI client ده دايمًا بيحل الـ Promise (مش بيعمل throw) حتى لو فشل —
+  // بيرجّع {ok:false} بدل ما يرفض، فـ react-query's isError هيفضل false دايمًا.
+  // إشارة الفشل الحقيقية هي res.data.ok === false بعد ما يخلص التحميل.
+  const isError = !isLoading && queueQuery.data !== undefined && !queueQuery.data.ok;
+  const isEmpty = !isLoading && !isError && items.length === 0;
 
   function handleCheckedIn() {
     setShowCheckIn(false);
     queryClient.invalidateQueries({ queryKey: ['attendance'] });
-    setToast(t('attendance.toasts.checkedIn'));
+    showSuccessToast(t('attendance.toasts.checkedIn'));
   }
 
   function handleFinished(result: FinishAttendanceResponseData) {
@@ -153,7 +176,14 @@ export function AttendancePage() {
             </div>
           </div>
         )}
-        {isEmpty ? (
+        {isError ? (
+          <div className="empty-state">
+            <div className="empty-icon" aria-hidden="true">
+              <svg width={24} height={24}><use href="#i-alert-triangle" /></svg>
+            </div>
+            <h2 className="empty-title">{t('common.loadError')}</h2>
+          </div>
+        ) : isEmpty ? (
           <div className="empty-state">
             <div className="empty-icon" aria-hidden="true">
               <svg width={24} height={24}><use href="#i-calendar-check" /></svg>
@@ -222,6 +252,15 @@ export function AttendancePage() {
                                 >
                                   {t('attendance.actions.noshow')}
                                 </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-inline"
+                                  style={{ minHeight: 34, paddingBlock: 5 }}
+                                  disabled={leftMutation.isPending}
+                                  onClick={() => leftMutation.mutate(item.id)}
+                                >
+                                  {t('attendance.actions.left')}
+                                </button>
                               </>
                             )}
                             {item.status === 'in_progress' && canDone && (
@@ -288,8 +327,8 @@ export function AttendancePage() {
         </div>
       )}
 
-      <div className={`ok-toast${toast ? ' on' : ''}`} role="status">
-        <svg width={18} height={18} aria-hidden="true"><use href="#i-check-circle" /></svg>
+      <div className={`ok-toast${toast ? ' on' : ''}${toastType === 'err' ? ' err' : ''}`} role="status">
+        <svg width={18} height={18} aria-hidden="true"><use href={toastType === 'err' ? '#i-alert-triangle' : '#i-check-circle'} /></svg>
         <span>{toast}</span>
       </div>
     </>

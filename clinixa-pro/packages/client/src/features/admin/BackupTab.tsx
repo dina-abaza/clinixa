@@ -40,6 +40,13 @@ export function BackupTab() {
   const [showRestorePassword, setShowRestorePassword] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [toast, setToast] = useState<string | null>(null);
+  const [toastType, setToastType] = useState<'ok' | 'err'>('ok');
+  /** نفس معيار toast الخطأ في باقي الشاشات (EmployeesTab/SettingsTab) — بيضمن
+   * إن toastType يترجع 'ok' مع كل رسالة نجاح، فمايفضلش عالق على 'err' من آخر فشل. */
+  const showToast = (message: string, type: 'ok' | 'err' = 'ok') => {
+    setToast(message);
+    setToastType(type);
+  };
   const [restoreNotice, setRestoreNotice] = useState(false);
   const restoreFileInputRef = useRef<HTMLInputElement>(null);
   const [driveFileId, setDriveFileId] = useState('');
@@ -53,6 +60,7 @@ export function BackupTab() {
         }
       } catch (err) {
         console.error('Failed to select folder:', err);
+        showToast(t('admin.backup.toasts.folderPickerFailed'), 'err');
       }
     }
   };
@@ -65,6 +73,7 @@ export function BackupTab() {
       if (selected) setLocalSchedulePath(selected);
     } catch (err) {
       console.error('Failed to select automatic backup folder:', err);
+      showToast(t('admin.backup.toasts.folderPickerFailed'), 'err');
     }
   };
 
@@ -78,6 +87,7 @@ export function BackupTab() {
         }
       } catch (err) {
         console.error('Failed to select restore file via Electron:', err);
+        showToast(t('admin.backup.toasts.filePickerFailed'), 'err');
       }
     }
     // احتياطي إذا لم يكن Electron محمّلاً بعد
@@ -181,7 +191,10 @@ export function BackupTab() {
     onSuccess: (res) => {
       if (!res.ok) return;
       queryClient.invalidateQueries({ queryKey: ['backup-history'] });
-      setToast(res.data.status === 'ok' ? t('admin.backup.toasts.backupOk') : t('admin.backup.toasts.backupFailed'));
+      showToast(
+        res.data.status === 'ok' ? t('admin.backup.toasts.backupOk') : t('admin.backup.toasts.backupFailed'),
+        res.data.status === 'ok' ? 'ok' : 'err',
+      );
     },
   });
 
@@ -195,10 +208,11 @@ export function BackupTab() {
       if (!res.ok) return;
       queryClient.invalidateQueries({ queryKey: ['backup-history'] });
       queryClient.invalidateQueries({ queryKey: ['google-drive-files'] });
-      setToast(
+      showToast(
         res.data.status === 'ok'
           ? 'تم إنشاء النسخة الاحتياطية ورفعها إلى Google Drive بنجاح'
-          : 'فشل رفع النسخة إلى Google Drive — يرجى مراجعة سجل النسخ'
+          : 'فشل رفع النسخة إلى Google Drive — يرجى مراجعة سجل النسخ',
+        res.data.status === 'ok' ? 'ok' : 'err',
       );
     },
   });
@@ -216,7 +230,7 @@ export function BackupTab() {
     onSuccess: (res) => {
       if (res.ok) {
         setRestoreNotice(true);
-        setToast(t('admin.backup.toasts.restoreOk'));
+        showToast(t('admin.backup.toasts.restoreOk'));
         setTimeout(() => {
           window.location.reload();
         }, 2200);
@@ -240,7 +254,7 @@ export function BackupTab() {
       setGdSecretKey('');
       setGdPassword('');
       setDriveValidationError(null);
-      setToast(t('admin.backup.toasts.driveSettingsSaved'));
+      showToast(t('admin.backup.toasts.driveSettingsSaved'));
     },
   });
 
@@ -250,7 +264,7 @@ export function BackupTab() {
       if (!res.ok) return;
       queryClient.invalidateQueries({ queryKey: ['backup-schedules'] });
       setLocalSchedulePassword('');
-      setToast('تم حفظ جدولة النسخ الدوري بنجاح');
+      showToast(t('admin.backup.toasts.scheduleSaved'));
     },
   });
 
@@ -297,7 +311,7 @@ export function BackupTab() {
       setGdEnabled(false);
       setShowDeleteConfirm(false);
       setDriveValidationError(null);
-      setToast(t('admin.backup.toasts.driveSettingsDeleted'));
+      showToast(t('admin.backup.toasts.driveSettingsDeleted'));
     },
   });
 
@@ -317,20 +331,20 @@ export function BackupTab() {
   const renderScheduleControls = (schedule: BackupScheduleData, isLocal: boolean) => (
     <div style={{ border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md, 8px)', padding: 'var(--space-4)', marginTop: 'var(--space-4)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>
-        <strong>النسخ الدوري</strong>
+        <strong>{t('admin.backup.schedule.sectionTitle')}</strong>
         <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', cursor: 'pointer' }}>
           <input
             type="checkbox"
             checked={schedule.is_enabled}
             onChange={(event) => updateScheduleState(schedule.destination, { is_enabled: event.target.checked })}
           />
-          <span>تفعيل النسخ الدوري</span>
+          <span>{t('admin.backup.schedule.enable')}</span>
         </label>
       </div>
 
       <div className="form-grid">
         <div className="form-field">
-          <label>التكرار</label>
+          <label>{t('admin.backup.schedule.frequencyLabel')}</label>
           <div className="select-inline" style={{ width: '100%' }}>
           <select
             value={schedule.frequency}
@@ -343,17 +357,21 @@ export function BackupTab() {
             }}
             style={{ width: '100%' }}
           >
-            <option value="minutely">كل دقيقة</option>
-            <option value="hourly">كل ساعة</option>
-            <option value="daily">يومياً</option>
-            <option value="weekly">أسبوعياً</option>
+            <option value="minutely">{t('admin.backup.schedule.frequencies.minutely')}</option>
+            <option value="hourly">{t('admin.backup.schedule.frequencies.hourly')}</option>
+            <option value="daily">{t('admin.backup.schedule.frequencies.daily')}</option>
+            <option value="weekly">{t('admin.backup.schedule.frequencies.weekly')}</option>
           </select>
           <span className="chev"><svg width={16} height={16} aria-hidden="true"><use href="#i-chevron-down" /></svg></span>
           </div>
         </div>
         {schedule.frequency !== 'minutely' && (
           <div className="form-field">
-            <label>{schedule.frequency === 'hourly' ? 'الدقيقة داخل كل ساعة' : 'الوقت'}</label>
+            <label>
+              {schedule.frequency === 'hourly'
+                ? t('admin.backup.schedule.minuteWithinHourLabel')
+                : t('admin.backup.schedule.timeLabel')}
+            </label>
             {schedule.frequency === 'hourly' ? (
               <input
                 type="number"
@@ -387,20 +405,20 @@ export function BackupTab() {
         )}
         {schedule.frequency === 'weekly' && (
           <div className="form-field">
-            <label>يوم الأسبوع</label>
+            <label>{t('admin.backup.schedule.dayOfWeekLabel')}</label>
             <div className="select-inline" style={{ width: '100%' }}>
             <select
               value={schedule.day_of_week ?? 0}
               onChange={(event) => updateScheduleState(schedule.destination, { day_of_week: Number(event.target.value) })}
               style={{ width: '100%' }}
             >
-              <option value={0}>الأحد</option>
-              <option value={1}>الإثنين</option>
-              <option value={2}>الثلاثاء</option>
-              <option value={3}>الأربعاء</option>
-              <option value={4}>الخميس</option>
-              <option value={5}>الجمعة</option>
-              <option value={6}>السبت</option>
+              <option value={0}>{t('admin.backup.schedule.days.sun')}</option>
+              <option value={1}>{t('admin.backup.schedule.days.mon')}</option>
+              <option value={2}>{t('admin.backup.schedule.days.tue')}</option>
+              <option value={3}>{t('admin.backup.schedule.days.wed')}</option>
+              <option value={4}>{t('admin.backup.schedule.days.thu')}</option>
+              <option value={5}>{t('admin.backup.schedule.days.fri')}</option>
+              <option value={6}>{t('admin.backup.schedule.days.sat')}</option>
             </select>
             <span className="chev"><svg width={16} height={16} aria-hidden="true"><use href="#i-chevron-down" /></svg></span>
             </div>
@@ -411,13 +429,13 @@ export function BackupTab() {
       {isLocal && (
         <>
           <div className="form-field">
-            <label>مجلد النسخ التلقائي (اختياري)</label>
+            <label>{t('admin.backup.schedule.folderLabel')}</label>
             <div style={{ display: 'flex', alignItems: 'stretch', gap: 'var(--space-2)' }}>
               <input
                 type="text"
                 value={localSchedulePath}
                 onChange={(event) => setLocalSchedulePath(event.target.value)}
-                placeholder="يستخدم المجلد الافتراضي إذا تُرك فارغاً"
+                placeholder={t('admin.backup.schedule.folderPlaceholder')}
                 dir="ltr"
                 style={{ flex: 1, minWidth: 0, textAlign: pathTextAlign }}
               />
@@ -428,15 +446,15 @@ export function BackupTab() {
                 style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0 }}
               >
                 <svg width={16} height={16} aria-hidden="true"><use href="#i-folder" /></svg>
-                <span>{localSchedulePath ? 'تغيير المجلد' : 'اختيار مجلد'}</span>
+                <span>{localSchedulePath ? t('admin.backup.schedule.changeFolder') : t('admin.backup.schedule.chooseFolder')}</span>
               </button>
               {localSchedulePath && (
                 <button
                   type="button"
                   className="btn btn-secondary btn-inline"
                   onClick={() => setLocalSchedulePath('')}
-                  title="استخدام المجلد الافتراضي"
-                  aria-label="استخدام المجلد الافتراضي"
+                  title={t('admin.backup.schedule.useDefaultFolder')}
+                  aria-label={t('admin.backup.schedule.useDefaultFolder')}
                 >
                   <svg width={16} height={16} aria-hidden="true"><use href="#i-x" /></svg>
                 </button>
@@ -444,10 +462,21 @@ export function BackupTab() {
             </div>
           </div>
           <div className="form-field">
-            <label>كلمة مرور النسخة (اختياري)</label>
+            <label>{t('admin.backup.schedule.passwordLabel')}</label>
             <div className="input-wrap">
               <svg width={18} height={18} aria-hidden="true"><use href="#i-lock" /></svg>
-              <input type="password" value={localSchedulePassword} onChange={(event) => setLocalSchedulePassword(event.target.value)} placeholder={schedule.has_backup_password ? 'محفوظة - اكتب قيمة جديدة للتغيير' : 'بدون تشفير إذا تُرك فارغاً'} dir="ltr" autoComplete="new-password" />
+              <input
+                type="password"
+                value={localSchedulePassword}
+                onChange={(event) => setLocalSchedulePassword(event.target.value)}
+                placeholder={
+                  schedule.has_backup_password
+                    ? t('admin.backup.schedule.passwordPlaceholderSaved')
+                    : t('admin.backup.schedule.passwordPlaceholderEmpty')
+                }
+                dir="ltr"
+                autoComplete="new-password"
+              />
             </div>
           </div>
         </>
@@ -456,7 +485,7 @@ export function BackupTab() {
       <button type="button" className="btn btn-primary btn-inline" onClick={() => saveSchedule(schedule)} disabled={scheduleMutation.isPending}>
         <svg className="spinner" width={18} height={18} aria-hidden="true"><use href="#i-loader" /></svg>
         <svg width={18} height={18} aria-hidden="true"><use href="#i-check" /></svg>
-        <span>حفظ الجدولة</span>
+        <span>{t('admin.backup.schedule.save')}</span>
       </button>
     </div>
   );
@@ -1322,7 +1351,7 @@ export function BackupTab() {
       )}
 
                   {/* ─── Toast ───────────────────────────────────────────────────────────────── */}
-                  <div className={`ok-toast${toast ? ' on' : ''}`} role="status">
+                  <div className={`ok-toast${toast ? ' on' : ''}${toastType === 'err' ? ' err' : ''}`} role="status">
                     <svg width={18} height={18} aria-hidden="true"><use href="#i-check-circle" /></svg>
                     <span>{toast}</span>
                   </div>

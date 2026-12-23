@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Branch } from '@clinixa/shared';
 import { createBranch, updateBranch } from '../../lib/api/branches';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 
 interface Props {
   /** لو اتبعت، المودال بيشتغل في وضع التعديل (PUT) بدل الإضافة (POST). */
@@ -22,6 +23,7 @@ export function BranchFormModal({ branch, onClose, onSaved }: Props) {
   const [isActive, setIsActive] = useState(branch?.is_active ?? true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [showDeactivateConfirm, setShowDeactivateConfirm] = useState(false);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -33,8 +35,17 @@ export function BranchFormModal({ branch, onClose, onSaved }: Props) {
 
   const canSubmit = nameAr.trim().length > 0 && phone.trim().length > 0 && opensAt && closesAt;
 
-  async function handleSubmit() {
+  function handleSubmitClick() {
     if (!canSubmit) return;
+    const isDeactivating = isEdit && branch!.is_active && !isActive;
+    if (isDeactivating) {
+      setShowDeactivateConfirm(true);
+      return;
+    }
+    void handleSubmit();
+  }
+
+  async function handleSubmit() {
     setSubmitError(null);
     setIsSubmitting(true);
 
@@ -120,13 +131,27 @@ export function BranchFormModal({ branch, onClose, onSaved }: Props) {
             type="button"
             className={`btn btn-primary${isSubmitting ? ' loading' : ''}`}
             disabled={!canSubmit || isSubmitting}
-            onClick={handleSubmit}
+            onClick={handleSubmitClick}
           >
             <svg className="spinner" width={18} height={18} aria-hidden="true"><use href="#i-loader" /></svg>
             <span>{isSubmitting ? t('common.saving') : isEdit ? t('common.save') : t('admin.branches.addModal.submit')}</span>
           </button>
         </div>
       </div>
+
+      {showDeactivateConfirm && (
+        <ConfirmDialog
+          title={t('admin.branches.confirmDeactivate.title')}
+          message={t('admin.branches.confirmDeactivate.message', { name: branch?.name_ar })}
+          danger
+          pending={isSubmitting}
+          onConfirm={() => {
+            setShowDeactivateConfirm(false);
+            void handleSubmit();
+          }}
+          onClose={() => setShowDeactivateConfirm(false)}
+        />
+      )}
     </div>
   );
 }

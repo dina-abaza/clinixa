@@ -33,9 +33,9 @@ export function LicenseBanner() {
       {isExpiringSoon ? (
         <div
           style={{
-            background: 'rgba(245, 158, 11, 0.15)',
-            borderBottom: '1px solid rgba(245, 158, 11, 0.3)',
-            color: '#f59e0b',
+            background: 'var(--color-status-warning-bg)',
+            borderBottom: '1px solid var(--color-status-warning-border)',
+            color: 'var(--color-status-warning-text)',
             padding: '8px 16px',
             display: 'flex',
             alignItems: 'center',
@@ -61,7 +61,7 @@ export function LicenseBanner() {
             className="btn btn-secondary btn-sm"
             onClick={() => setManualOpen(true)}
             style={{
-              borderColor: 'rgba(245, 158, 11, 0.4)',
+              borderColor: 'var(--color-status-warning-border)',
               color: 'inherit',
               padding: '2px 10px',
               fontSize: 'var(--text-xs)',

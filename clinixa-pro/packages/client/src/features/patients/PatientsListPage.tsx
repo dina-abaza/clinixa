@@ -8,6 +8,7 @@ import { useAuthStore } from '../../lib/store/authStore';
 import { hasPermission } from '../../lib/permissions';
 import { getAvatarColorClass, getAvatarInitials } from '../../lib/avatar';
 import { NewPatientModal } from './NewPatientModal';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import './PatientsListPage.css';
 
 const PAGE_SIZE = 25;
@@ -27,7 +28,10 @@ export function PatientsListPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [openRowMenu, setOpenRowMenu] = useState<string | null>(null);
   const [showNewModal, setShowNewModal] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; type: 'ok' | 'err' } | null>(null);
+  const [showBulkConfirm, setShowBulkConfirm] = useState(false);
+  const [bulkPending, setBulkPending] = useState(false);
+  const [deactivateTarget, setDeactivateTarget] = useState<{ id: string; name_ar: string } | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -59,6 +63,7 @@ export function PatientsListPage() {
   const toggleActiveMutation = useMutation({
     mutationFn: ({ id, is_active }: { id: string; is_active: boolean }) => togglePatientActive(id, is_active),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['patients'] }),
+    onError: () => setToast({ text: t('patients.toasts.toggleActiveFailed'), type: 'err' }),
   });
 
   const data = patientsQuery.data?.ok ? patientsQuery.data.data : null;
@@ -66,7 +71,8 @@ export function PatientsListPage() {
   const totalItems = data?.total_items ?? 0;
   const totalPages = data?.total_pages ?? 1;
   const isLoading = patientsQuery.isLoading;
-  const isEmpty = !isLoading && items.length === 0;
+  const isError = patientsQuery.isError || patientsQuery.data?.ok === false;
+  const isEmpty = !isLoading && !isError && items.length === 0;
 
   function toggleSelectAll(checked: boolean) {
     setSelected(checked ? new Set(items.map((p) => p.id)) : new Set());
@@ -81,17 +87,31 @@ export function PatientsListPage() {
     });
   }
 
-  async function bulkDeactivate() {
-    await Promise.all([...selected].map((id) => togglePatientActive(id, false)));
+  async function confirmBulkDeactivate() {
+    const ids = [...selected];
+    setBulkPending(true);
+    const results = await Promise.allSettled(ids.map((id) => togglePatientActive(id, false)));
+    const succeeded = results.filter((r) => r.status === 'fulfilled' && r.value.ok).length;
+    const failed = ids.length - succeeded;
+
+    setBulkPending(false);
+    setShowBulkConfirm(false);
     setSelected(new Set());
     queryClient.invalidateQueries({ queryKey: ['patients'] });
-    setToast(t('patients.toasts.bulkDeactivated', { count: selected.size }));
+
+    if (failed === 0) {
+      setToast({ text: t('patients.toasts.bulkDeactivated', { count: succeeded }), type: 'ok' });
+    } else if (succeeded === 0) {
+      setToast({ text: t('patients.toasts.bulkDeactivateAllFail', { total: ids.length }), type: 'err' });
+    } else {
+      setToast({ text: t('patients.toasts.bulkDeactivatePartialFail', { success: succeeded, failed, total: ids.length }), type: 'err' });
+    }
   }
 
   function handlePatientCreated(patient: CreatePatientResponseData, warning: { message: string } | null) {
     setShowNewModal(false);
     queryClient.invalidateQueries({ queryKey: ['patients'] });
-    setToast(warning ? warning.message : t('patients.toasts.created', { name: patient.name_ar }));
+    setToast({ text: warning ? warning.message : t('patients.toasts.created', { name: patient.name_ar }), type: 'ok' });
   }
 
   return (
@@ -152,7 +172,7 @@ export function PatientsListPage() {
               type="button"
               className="btn btn-secondary btn-inline"
               style={{ minHeight: 36, paddingBlock: 6, color: 'var(--color-status-error-text)' }}
-              onClick={bulkDeactivate}
+              onClick={() => setShowBulkConfirm(true)}
             >
               <svg width={16} height={16} aria-hidden="true"><use href="#i-user-x" /></svg>
               <span>{t('patients.deactivate')}</span>
@@ -169,7 +189,14 @@ export function PatientsListPage() {
           </button>
         </div>
 
-        {isEmpty ? (
+        {isError ? (
+          <div className="empty-state">
+            <div className="empty-icon" aria-hidden="true">
+              <svg width={24} height={24}><use href="#i-alert-circle" /></svg>
+            </div>
+            <h2 className="empty-title">{t('common.loadError')}</h2>
+          </div>
+        ) : isEmpty ? (
           <div className="empty-state">
             <div className="empty-icon" aria-hidden="true">
               <svg width={24} height={24}><use href={search ? '#i-search-x' : '#i-users'} /></svg>
@@ -278,9 +305,13 @@ export function PatientsListPage() {
                                 type="button"
                                 className="menu-item danger"
                                 role="menuitem"
-                                onClick={() =>
-                                  toggleActiveMutation.mutate({ id: patient.id, is_active: !patient.is_active })
-                                }
+                                onClick={() => {
+                                  if (patient.is_active) {
+                                    setDeactivateTarget({ id: patient.id, name_ar: patient.name_ar });
+                                  } else {
+                                    toggleActiveMutation.mutate({ id: patient.id, is_active: true });
+                                  }
+                                }}
                               >
                                 <svg width={18} height={18} aria-hidden="true"><use href="#i-user-x" /></svg>
                                 <span>{patient.is_active ? t('patients.deactivate') : t('patients.activate')}</span>
@@ -295,7 +326,7 @@ export function PatientsListPage() {
           </table>
         )}
 
-        {!isEmpty && (
+        {!isEmpty && !isError && (
           <div className="pagination">
             <span className="page-info" aria-live="polite">
               {t('patients.paginationInfo', {
@@ -345,9 +376,36 @@ export function PatientsListPage() {
 
       {showNewModal && <NewPatientModal onClose={() => setShowNewModal(false)} onCreated={handlePatientCreated} />}
 
-      <div className={`ok-toast${toast ? ' on' : ''}`} role="status">
-        <svg width={18} height={18} aria-hidden="true"><use href="#i-check-circle" /></svg>
-        <span>{toast}</span>
+      {showBulkConfirm && (
+        <ConfirmDialog
+          title={t('patients.bulkDeactivateConfirm.title', { count: selected.size })}
+          message={t('patients.bulkDeactivateConfirm.message', { count: selected.size })}
+          confirmLabel={t('patients.deactivate')}
+          danger
+          pending={bulkPending}
+          onConfirm={confirmBulkDeactivate}
+          onClose={() => setShowBulkConfirm(false)}
+        />
+      )}
+
+      {deactivateTarget && (
+        <ConfirmDialog
+          title={t('patients.deactivateConfirm.title', { name: deactivateTarget.name_ar })}
+          message={t('patients.deactivateConfirm.message')}
+          confirmLabel={t('patients.deactivate')}
+          danger
+          pending={toggleActiveMutation.isPending}
+          onConfirm={() => {
+            toggleActiveMutation.mutate({ id: deactivateTarget.id, is_active: false });
+            setDeactivateTarget(null);
+          }}
+          onClose={() => setDeactivateTarget(null)}
+        />
+      )}
+
+      <div className={`ok-toast${toast ? ' on' : ''}${toast?.type === 'err' ? ' err' : ''}`} role="status">
+        <svg width={18} height={18} aria-hidden="true"><use href={toast?.type === 'err' ? '#i-alert-circle' : '#i-check-circle'} /></svg>
+        <span>{toast?.text}</span>
       </div>
     </>
   );

@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -85,6 +86,18 @@ export function MedicalRecordTab({ patientId }: Props) {
     setAddingSection((prev) => (prev === section ? null : section));
   }
 
+  const [toast, setToast] = useState<{ text: string; type: 'ok' | 'err' } | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 2800);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  function showSaveError() {
+    setToast({ text: t('patients.medicalRecord.saveFailed'), type: 'err' });
+  }
+
+  const [confirmMedAction, setConfirmMedAction] = useState<{ id: string; action: 'stop' | 'refill' } | null>(null);
+
   // ── تنبيهات طبية ──
   const [alertType, setAlertType] = useState<MedicalAlertTypeBackend>('allergy');
   const [alertText, setAlertText] = useState('');
@@ -95,6 +108,8 @@ export function MedicalRecordTab({ patientId }: Props) {
         setAlertText('');
         setAddingSection(null);
         invalidate();
+      } else {
+        showSaveError();
       }
     },
   });
@@ -109,6 +124,8 @@ export function MedicalRecordTab({ patientId }: Props) {
         setHistoryText('');
         setAddingSection(null);
         invalidate();
+      } else {
+        showSaveError();
       }
     },
   });
@@ -122,6 +139,8 @@ export function MedicalRecordTab({ patientId }: Props) {
         setDiagnosisText('');
         setAddingSection(null);
         invalidate();
+      } else {
+        showSaveError();
       }
     },
   });
@@ -139,11 +158,27 @@ export function MedicalRecordTab({ patientId }: Props) {
         setMedFrequency('');
         setAddingSection(null);
         invalidate();
+      } else {
+        showSaveError();
       }
     },
   });
-  const stopMedicationMutation = useMutation({ mutationFn: (id: string) => stopMedication(id), onSuccess: invalidate });
-  const refillMedicationMutation = useMutation({ mutationFn: (id: string) => refillMedication(id), onSuccess: invalidate });
+  const stopMedicationMutation = useMutation({
+    mutationFn: (id: string) => stopMedication(id),
+    onSuccess: (res) => {
+      setConfirmMedAction(null);
+      if (res.ok) invalidate();
+      else showSaveError();
+    },
+  });
+  const refillMedicationMutation = useMutation({
+    mutationFn: (id: string) => refillMedication(id),
+    onSuccess: (res) => {
+      setConfirmMedAction(null);
+      if (res.ok) invalidate();
+      else showSaveError();
+    },
+  });
 
   // ── تحاليل ──
   const [labName, setLabName] = useState('');
@@ -156,6 +191,8 @@ export function MedicalRecordTab({ patientId }: Props) {
         setLabName('');
         setAddingSection(null);
         invalidate();
+      } else {
+        showSaveError();
       }
     },
   });
@@ -172,6 +209,8 @@ export function MedicalRecordTab({ patientId }: Props) {
         setRadReport('');
         setAddingSection(null);
         invalidate();
+      } else {
+        showSaveError();
       }
     },
   });
@@ -179,7 +218,9 @@ export function MedicalRecordTab({ patientId }: Props) {
   if (recordQuery.isLoading) {
     return <p className="detail-value muted">{t('common.saving')}</p>;
   }
-  if (!record) return null;
+  if (!record) {
+    return <p className="detail-value" style={{ color: 'var(--color-status-error-text)' }}>{t('common.loadError')}</p>;
+  }
 
   return (
     <div className="mr-grid">
@@ -296,11 +337,11 @@ export function MedicalRecordTab({ patientId }: Props) {
                 {t(`patients.medicalRecord.medicationStatus.${m.status}`)}
               </span>
               {m.status === 'active' ? (
-                <button type="button" className="link" onClick={() => stopMedicationMutation.mutate(m.id)}>
+                <button type="button" className="link" onClick={() => setConfirmMedAction({ id: m.id, action: 'stop' })}>
                   {t('patients.medicalRecord.stop')}
                 </button>
               ) : (
-                <button type="button" className="link" onClick={() => refillMedicationMutation.mutate(m.id)}>
+                <button type="button" className="link" onClick={() => setConfirmMedAction({ id: m.id, action: 'refill' })}>
                   {t('patients.medicalRecord.refill')}
                 </button>
               )}
@@ -390,6 +431,26 @@ export function MedicalRecordTab({ patientId }: Props) {
       </div>
 
       <PrescriptionsSection patientId={patientId} />
+
+      {confirmMedAction && (
+        <ConfirmDialog
+          title={t(confirmMedAction.action === 'stop' ? 'patients.medicalRecord.confirmStopTitle' : 'patients.medicalRecord.confirmRefillTitle')}
+          message={t(confirmMedAction.action === 'stop' ? 'patients.medicalRecord.confirmStopMessage' : 'patients.medicalRecord.confirmRefillMessage')}
+          confirmLabel={t(confirmMedAction.action === 'stop' ? 'patients.medicalRecord.stop' : 'patients.medicalRecord.refill')}
+          pending={confirmMedAction.action === 'stop' ? stopMedicationMutation.isPending : refillMedicationMutation.isPending}
+          onConfirm={() =>
+            confirmMedAction.action === 'stop'
+              ? stopMedicationMutation.mutate(confirmMedAction.id)
+              : refillMedicationMutation.mutate(confirmMedAction.id)
+          }
+          onClose={() => setConfirmMedAction(null)}
+        />
+      )}
+
+      <div className={`ok-toast${toast ? ' on' : ''}${toast?.type === 'err' ? ' err' : ''}`} role="status">
+        <svg width={18} height={18} aria-hidden="true"><use href={toast?.type === 'err' ? '#i-alert-circle' : '#i-check-circle'} /></svg>
+        <span>{toast?.text}</span>
+      </div>
     </div>
   );
 }

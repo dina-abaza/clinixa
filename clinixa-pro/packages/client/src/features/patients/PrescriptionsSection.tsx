@@ -28,6 +28,7 @@ export function PrescriptionsSection({ patientId }: Props) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [alerts, setAlerts] = useState<{ text_ar: string }[] | null>(null);
   const [savedPrescriptions, setSavedPrescriptions] = useState<AddPrescriptionResponseData['prescription'][]>([]);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   function addRow() {
     setRows((prev) => [...prev, { key: seq++, drug: '', dose: '', frequency: '', duration: '', instructions: '' }]);
@@ -42,6 +43,7 @@ export function PrescriptionsSection({ patientId }: Props) {
   async function handleSubmit() {
     const items = rows.filter((r) => r.drug.trim());
     if (items.length === 0) return;
+    setSubmitError(null);
     setIsSubmitting(true);
     const res = await addPrescription(patientId, { items });
     setIsSubmitting(false);
@@ -50,7 +52,9 @@ export function PrescriptionsSection({ patientId }: Props) {
       setSavedPrescriptions((prev) => [res.data.prescription, ...prev]);
       setRows([{ key: seq++, drug: '', dose: '', frequency: '', duration: '', instructions: '' }]);
       setIsAdding(false);
+      return;
     }
+    setSubmitError(res.error.message);
   }
 
   return (
@@ -89,6 +93,11 @@ export function PrescriptionsSection({ patientId }: Props) {
               </button>
             </div>
           ))}
+          <div className={`form-error${submitError ? ' on' : ''}`} role="alert">
+            <svg width={18} height={18} aria-hidden="true"><use href="#i-alert-circle" /></svg>
+            <span>{submitError}</span>
+          </div>
+
           <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
             <button type="button" className="btn btn-secondary btn-inline" onClick={addRow}>
               <svg width={16} height={16} aria-hidden="true"><use href="#i-plus" /></svg>

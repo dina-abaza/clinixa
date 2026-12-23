@@ -48,7 +48,7 @@ export function PatientFormFields({ register, errors }: Props) {
             {t('patients.fields.age')} <span className="np-req">*</span>
           </label>
           <div className="input-wrap no-icon">
-            <input id="np-age" type="number" min={0} max={120} {...register('age')} />
+            <input id="np-age" type="number" min={0} max={150} {...register('age')} />
           </div>
           <p className="field-error">
             <svg width={14} height={14} aria-hidden="true"><use href="#i-alert-circle" /></svg>
