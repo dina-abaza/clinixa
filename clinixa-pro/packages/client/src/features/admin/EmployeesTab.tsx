@@ -10,6 +10,7 @@ import { getAvatarColorClass, getAvatarInitials } from '../../lib/avatar';
 import { AddEmployeeModal } from './AddEmployeeModal';
 import { PermissionsModal } from './PermissionsModal';
 import { TemporaryPasswordModal } from './TemporaryPasswordModal';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 
 /** تبويب الموظفون — GET/POST /api/employees + PUT permissions + PATCH reset-password/toggle-active. */
 export function EmployeesTab() {
@@ -23,6 +24,14 @@ export function EmployeesTab() {
   const [permissionsTarget, setPermissionsTarget] = useState<Employee | null>(null);
   const [tempPassword, setTempPassword] = useState<{ name: string; password: string } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastType, setToastType] = useState<'ok' | 'err'>('ok');
+  const [resetConfirmTarget, setResetConfirmTarget] = useState<Employee | null>(null);
+  const [toggleConfirmTarget, setToggleConfirmTarget] = useState<Employee | null>(null);
+
+  function notify(text: string, type: 'ok' | 'err' = 'ok') {
+    setToastType(type);
+    setToast(text);
+  }
 
   useEffect(() => {
     if (!openRowMenu) return;
@@ -49,7 +58,9 @@ export function EmployeesTab() {
     onSuccess: (res, vars) => {
       if (res.ok) {
         queryClient.invalidateQueries({ queryKey: ['employees'] });
-        setToast(vars.is_active ? t('admin.employees.toasts.activated') : t('admin.employees.toasts.deactivated'));
+        notify(vars.is_active ? t('admin.employees.toasts.activated') : t('admin.employees.toasts.deactivated'), 'ok');
+      } else {
+        notify(res.error.message, 'err');
       }
     },
   });
@@ -64,24 +75,34 @@ export function EmployeesTab() {
     return branches.find((b) => b.id === branchId)?.name_ar ?? '—';
   }
 
-  async function handleResetPassword(employee: Employee) {
+  function handleResetPassword(employee: Employee) {
     setOpenRowMenu(null);
-    if (!window.confirm(t('admin.employees.confirmResetPassword', { name: employee.name_ar }))) return;
+    setResetConfirmTarget(employee);
+  }
+
+  async function confirmResetPassword() {
+    const employee = resetConfirmTarget;
+    if (!employee) return;
     const res = await resetPasswordMutation.mutateAsync(employee.id);
     if (res.ok) {
       setTempPassword({ name: employee.name_ar, password: res.data.temporary_password });
-      setToast(t('admin.employees.toasts.passwordReset'));
+      notify(t('admin.employees.toasts.passwordReset'), 'ok');
+    } else {
+      notify(res.error.message, 'err');
     }
+    setResetConfirmTarget(null);
   }
 
   function handleToggleActive(employee: Employee) {
     setOpenRowMenu(null);
-    const nextActive = !employee.is_active;
-    const confirmMsg = nextActive
-      ? t('admin.employees.confirmActivate', { name: employee.name_ar })
-      : t('admin.employees.confirmDeactivate', { name: employee.name_ar });
-    if (!window.confirm(confirmMsg)) return;
-    toggleActiveMutation.mutate({ id: employee.id, is_active: nextActive });
+    setToggleConfirmTarget(employee);
+  }
+
+  function confirmToggleActive() {
+    const employee = toggleConfirmTarget;
+    if (!employee) return;
+    toggleActiveMutation.mutate({ id: employee.id, is_active: !employee.is_active });
+    setToggleConfirmTarget(null);
   }
 
   function handleCreated(data: CreateEmployeeResponseData) {
@@ -93,16 +114,16 @@ export function EmployeesTab() {
   function handlePermissionsUpdated() {
     setPermissionsTarget(null);
     queryClient.invalidateQueries({ queryKey: ['employees'] });
-    setToast(t('admin.employees.toasts.permissionsUpdated'));
+    notify(t('admin.employees.toasts.permissionsUpdated'), 'ok');
   }
 
   async function handleBranchChange(employee: Employee, branchId: string) {
     const res = await updateEmployeeBranch(employee.id, branchId);
     if (res.ok) {
       queryClient.invalidateQueries({ queryKey: ['employees'] });
-      setToast('تم ربط الموظف بالفرع بنجاح');
+      notify(t('admin.employees.toasts.branchChanged'), 'ok');
     } else {
-      setToast(res.error.message);
+      notify(res.error.message, 'err');
     }
   }
 
@@ -213,12 +234,24 @@ export function EmployeesTab() {
                                   <span>{t('admin.employees.editPermissions')}</span>
                                 </button>
                               )}
-                              <button type="button" className="menu-item" role="menuitem" onClick={() => handleResetPassword(employee)}>
+                              <button
+                                type="button"
+                                className="menu-item"
+                                role="menuitem"
+                                disabled={resetPasswordMutation.isPending}
+                                onClick={() => handleResetPassword(employee)}
+                              >
                                 <svg width={18} height={18} aria-hidden="true"><use href="#i-key" /></svg>
                                 <span>{t('admin.employees.resetPassword')}</span>
                               </button>
                               {!employee.is_owner && (
-                                <button type="button" className="menu-item danger" role="menuitem" onClick={() => handleToggleActive(employee)}>
+                                <button
+                                  type="button"
+                                  className="menu-item danger"
+                                  role="menuitem"
+                                  disabled={toggleActiveMutation.isPending}
+                                  onClick={() => handleToggleActive(employee)}
+                                >
                                   <svg width={18} height={18} aria-hidden="true"><use href={employee.is_active ? '#i-user-x' : '#i-check'} /></svg>
                                   <span>{employee.is_active ? t('admin.employees.deactivate') : t('admin.employees.activate')}</span>
                                 </button>
@@ -239,9 +272,32 @@ export function EmployeesTab() {
         <PermissionsModal employee={permissionsTarget} onClose={() => setPermissionsTarget(null)} onUpdated={handlePermissionsUpdated} />
       )}
       {tempPassword && <TemporaryPasswordModal name={tempPassword.name} password={tempPassword.password} onClose={() => setTempPassword(null)} />}
+      {resetConfirmTarget && (
+        <ConfirmDialog
+          title={t('admin.employees.resetPassword')}
+          message={t('admin.employees.confirmResetPassword', { name: resetConfirmTarget.name_ar })}
+          pending={resetPasswordMutation.isPending}
+          onConfirm={confirmResetPassword}
+          onClose={() => setResetConfirmTarget(null)}
+        />
+      )}
+      {toggleConfirmTarget && (
+        <ConfirmDialog
+          title={toggleConfirmTarget.is_active ? t('admin.employees.deactivate') : t('admin.employees.activate')}
+          message={
+            toggleConfirmTarget.is_active
+              ? t('admin.employees.confirmDeactivate', { name: toggleConfirmTarget.name_ar })
+              : t('admin.employees.confirmActivate', { name: toggleConfirmTarget.name_ar })
+          }
+          danger={toggleConfirmTarget.is_active}
+          pending={toggleActiveMutation.isPending}
+          onConfirm={confirmToggleActive}
+          onClose={() => setToggleConfirmTarget(null)}
+        />
+      )}
 
-      <div className={`ok-toast${toast ? ' on' : ''}`} role="status">
-        <svg width={18} height={18} aria-hidden="true"><use href="#i-check-circle" /></svg>
+      <div className={`ok-toast${toast ? ' on' : ''}${toastType === 'err' ? ' err' : ''}`} role="status">
+        <svg width={18} height={18} aria-hidden="true"><use href={toastType === 'err' ? '#i-alert-triangle' : '#i-check-circle'} /></svg>
         <span>{toast}</span>
       </div>
     </>

@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PAYMENT_METHODS, type PaymentMethod } from '@clinixa/shared';
 import { addPayment, type AddPaymentResponseData } from '../../lib/api/payments';
+import { useAuthStore } from '../../lib/store/authStore';
 import { PatientPicker, type PickerPatient } from './PatientPicker';
+import { clearPaymentDraft, readPaymentDraft, savePaymentDraft, type PaymentDraft } from './paymentDraft';
 
 export type PaymentTargetPatient = PickerPatient;
 
@@ -16,11 +18,14 @@ interface Props {
 /** مودال "دفعة جديدة" — Modal مؤكد في Design System §3، مش صفحة كاملة. */
 export function AddPaymentModal({ lockedPatient, onClose, onPaid }: Props) {
   const { t } = useTranslation();
+  const employeeId = useAuthStore((s) => s.employee?.id);
   const [patient, setPatient] = useState<PaymentTargetPatient | null>(lockedPatient ?? null);
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<PaymentMethod>('cash');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [pendingDraft, setPendingDraft] = useState<PaymentDraft | null>(null);
+  const draftSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -29,6 +34,53 @@ export function AddPaymentModal({ lockedPatient, onClose, onPaid }: Props) {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
+
+  // لما المريض يتحدد (أو يتغيّر)، نفحص هل فيه مسودة محفوظة له لنفس الموظف
+  // الحالي — بدون أي استرجاع تلقائي صامت، بس عرض اختيار واضح للمستخدم.
+  useEffect(() => {
+    if (draftSaveTimer.current) clearTimeout(draftSaveTimer.current);
+    if (!patient) {
+      setPendingDraft(null);
+      return;
+    }
+    const draft = readPaymentDraft(employeeId, patient.id);
+    setPendingDraft(draft);
+    if (!draft) {
+      setAmount('');
+      setMethod('cash');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [patient?.id]);
+
+  // حفظ تلقائي مؤخّر للمسودة أثناء الكتابة — بس بعد ما المستخدم يحسم قرار
+  // أي مسودة سابقة (استكمال/حذف)، عشان ماتتكتبش فوق مسودة لسه مش محسوم أمرها.
+  useEffect(() => {
+    if (!patient || pendingDraft) return;
+    if (draftSaveTimer.current) clearTimeout(draftSaveTimer.current);
+    if (!amount && method === 'cash') return;
+    draftSaveTimer.current = setTimeout(() => {
+      savePaymentDraft(employeeId, patient.id, { amount, method });
+    }, 1500);
+    return () => {
+      if (draftSaveTimer.current) clearTimeout(draftSaveTimer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [amount, method, patient?.id, pendingDraft]);
+
+  function resumeDraft() {
+    if (!pendingDraft) return;
+    setAmount(pendingDraft.amount);
+    setMethod(pendingDraft.method);
+    setPendingDraft(null);
+  }
+
+  function discardDraft() {
+    if (!patient) return;
+    clearPaymentDraft(employeeId, patient.id);
+    setPendingDraft(null);
+    setAmount('');
+    setMethod('cash');
+  }
 
   const amountNum = Number(amount);
   const hasValidAmount = amount !== '' && Number.isFinite(amountNum) && amountNum > 0;
@@ -42,6 +94,7 @@ export function AddPaymentModal({ lockedPatient, onClose, onPaid }: Props) {
     const res = await addPayment({ patient_id: patient.id, amount: amountNum, method });
     setIsSubmitting(false);
     if (res.ok) {
+      clearPaymentDraft(employeeId, patient.id);
       onPaid(res.data);
       return;
     }
@@ -55,6 +108,21 @@ export function AddPaymentModal({ lockedPatient, onClose, onPaid }: Props) {
         <p className="modal-sub">{t('payments.addModal.subtitle')}</p>
 
         <PatientPicker patient={patient} locked={Boolean(lockedPatient)} onSelect={setPatient} onClear={() => setPatient(null)} />
+
+        {pendingDraft && (
+          <div className="notice notice-info">
+            <svg width={18} height={18} aria-hidden="true"><use href="#i-alert-triangle" /></svg>
+            <span>{t('payments.addModal.draftHint.message')}</span>
+            <span className="notice-act" style={{ display: 'flex', gap: 'var(--space-2)' }}>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={discardDraft}>
+                {t('payments.addModal.draftHint.discard')}
+              </button>
+              <button type="button" className="btn btn-primary btn-sm" onClick={resumeDraft}>
+                {t('payments.addModal.draftHint.resume')}
+              </button>
+            </span>
+          </div>
+        )}
 
         {patient && (
           <>

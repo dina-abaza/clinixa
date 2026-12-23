@@ -95,7 +95,6 @@ export function FirstRunSetupPage() {
 
   async function onValidSubmit(values: FirstRunSetupFormValues) {
     try {
-      console.log('Form is valid, submitting...', values);
       setSubmitError(null);
       setIsSubmitting(true);
 

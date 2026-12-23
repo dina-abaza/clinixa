@@ -9,7 +9,7 @@ import { EGYPT_PHONE_RE } from '../../lib/validation/phone';
 export const newPatientFormSchema = z.object({
   nameAr: z.string().trim().min(3),
   phone: z.string().regex(EGYPT_PHONE_RE),
-  age: z.coerce.number().int().min(0).max(120),
+  age: z.coerce.number().int().min(0).max(150),
   gender: z.enum(['male', 'female']),
   address: z.string().trim(),
   notes: z.string().trim(),

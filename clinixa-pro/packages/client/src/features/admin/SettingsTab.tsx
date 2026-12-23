@@ -22,9 +22,15 @@ export function SettingsTab() {
   const [syncMode, setSyncMode] = useState<SyncMode>('none');
   const [prices, setPrices] = useState<Record<ChargeType, string>>({} as Record<ChargeType, string>);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastType, setToastType] = useState<'ok' | 'err'>('ok');
   const [hydrated, setHydrated] = useState(false);
   const [mongodbUri, setMongodbUri] = useState('');
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
+
+  function notify(text: string, type: 'ok' | 'err' = 'ok') {
+    setToastType(type);
+    setToast(text);
+  }
 
   useEffect(() => {
     if (!toast) return;
@@ -62,8 +68,9 @@ export function SettingsTab() {
     onSuccess: (res) => {
       if (res.ok) {
         queryClient.invalidateQueries({ queryKey: ['settings'] });
-        setToast(t('admin.settings.toasts.saved'));
+        notify(t('admin.settings.toasts.saved'), 'ok');
       }
+      // لو فشلت، submitError تحت (من updateMutation.data) بيعرض الرسالة بالفعل — مفيش داعي لتوست تاني
     },
   });
 
@@ -73,7 +80,9 @@ export function SettingsTab() {
       if (res.ok) {
         setSyncMode(nextMode);
         queryClient.invalidateQueries({ queryKey: ['settings'] });
-        setToast(t('admin.settings.toasts.saved'));
+        notify(t('admin.settings.toasts.saved'), 'ok');
+      } else {
+        notify(res.error.message, 'err');
       }
     },
   });
@@ -91,13 +100,14 @@ export function SettingsTab() {
       if (res.ok) {
         setMongodbUri('');
         queryClient.invalidateQueries({ queryKey: ['sync-health'] });
-        setSyncFeedback(res.data.reason ?? 'تم الاتصال بـ MongoDB Atlas بنجاح');
-        setToast(res.data.status === 'connected' ? 'تم الاتصال بـ MongoDB Atlas بنجاح' : (res.data.reason ?? 'فشل اتصال MongoDB Atlas'));
+        const connected = res.data.status === 'connected';
+        setSyncFeedback(res.data.reason ?? (connected ? t('admin.settings.sync.connected') : t('admin.settings.sync.failed')));
+        notify(connected ? t('admin.settings.sync.connected') : (res.data.reason ?? t('admin.settings.sync.failed')), connected ? 'ok' : 'err');
       } else {
         setSyncFeedback(res.error.message);
       }
     },
-    onError: () => setSyncFeedback('تعذر إرسال طلب اختبار الاتصال إلى السيرفر'),
+    onError: () => setSyncFeedback(t('admin.settings.sync.requestFailed')),
   });
 
   if (settingsQuery.data && !settingsQuery.data.ok) {
@@ -155,46 +165,23 @@ export function SettingsTab() {
           </div>
           <div className="form-field" style={{ gridColumn: '1 / -1' }}>
             <label>{t('admin.settings.fields.syncMode')}</label>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 'var(--space-3)',
-                padding: 'var(--space-3) var(--space-4)',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-border)',
-                background: 'var(--color-bg-secondary)',
-              }}
-            >
+            <div className="sync-mode-row">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <strong style={{ fontSize: 'var(--text-body-sm)' }}>
                   {clinic ? t(`admin.settings.syncModes.${clinic.sync_mode}`) : t('admin.settings.syncModes.none')}
                 </strong>
                 <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>
-                  {syncMode === 'none'
-                    ? 'المزامنة متوقفة — حددها من هنا عند الحاجة.'
-                    : 'المزامنة مفعّلة عبر MongoDB / مزامنة الفروع.'}
+                  {syncMode === 'none' ? t('admin.settings.sync.toggle.offHint') : t('admin.settings.sync.toggle.onHint')}
                 </span>
               </div>
 
               <button
                 type="button"
+                className={`sync-mode-pill${syncMode === 'none' ? '' : ' on'}`}
                 disabled={!canEdit || syncModeMutation.isPending}
                 onClick={() => syncModeMutation.mutate(syncMode === 'none' ? 'external_hosting' : 'none')}
-                style={{
-                  minWidth: 108,
-                  border: 'none',
-                  borderRadius: 999,
-                  padding: '8px 14px',
-                  background: syncMode === 'none' ? 'var(--color-bg-muted)' : '#10b981',
-                  color: syncMode === 'none' ? 'var(--color-text-primary)' : '#ffffff',
-                  fontWeight: 700,
-                  cursor: canEdit ? 'pointer' : 'not-allowed',
-                  opacity: syncModeMutation.isPending ? 0.65 : 1,
-                }}
               >
-                {syncMode === 'none' ? 'تفعيل' : 'إيقاف'}
+                {syncMode === 'none' ? t('admin.settings.sync.toggle.enable') : t('admin.settings.sync.toggle.disable')}
               </button>
             </div>
           </div>
@@ -203,13 +190,13 @@ export function SettingsTab() {
 
       {syncMode !== 'none' && (
         <div className="detail-card glass" style={{ marginBottom: 'var(--space-5)' }}>
-          <h2 style={{ marginTop: 0 }}>مزامنة الفروع عبر MongoDB Atlas</h2>
+          <h2 style={{ marginTop: 0 }}>{t('admin.settings.sync.mongo.title')}</h2>
           <p style={{ color: 'var(--color-text-secondary)', marginTop: 0 }}>
-            يتم حفظ الرابط مشفراً على هذا الجهاز فقط، ولا يتم عرضه أو طباعته في السجلات.
+            {t('admin.settings.sync.mongo.hint')}
           </p>
           <div className="form-grid">
             <div className="form-field wide">
-              <label htmlFor="mongodb-uri">رابط MongoDB Atlas</label>
+              <label htmlFor="mongodb-uri">{t('admin.settings.sync.mongo.uriLabel')}</label>
               <div className="input-wrap no-icon">
                 <input
                   id="mongodb-uri"
@@ -225,10 +212,12 @@ export function SettingsTab() {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginTop: 'var(--space-3)' }}>
             <span className={`badge ${syncHealthQuery.data?.ok && syncHealthQuery.data.data.status === 'connected' ? 'badge-success' : 'badge-muted'}`}>
-              {syncHealthQuery.data?.ok ? syncHealthQuery.data.data.status : 'غير متحقق'}
+              {syncHealthQuery.data?.ok ? syncHealthQuery.data.data.status : t('admin.settings.sync.mongo.notChecked')}
             </span>
             <span style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-xs)' }}>
-              {syncHealthQuery.data?.ok ? syncHealthQuery.data.data.reason ?? 'الاتصال يعمل' : 'أدخل الرابط لاختبار الاتصال'}
+              {syncHealthQuery.data?.ok
+                ? syncHealthQuery.data.data.reason ?? t('admin.settings.sync.mongo.connectionOk')
+                : t('admin.settings.sync.mongo.enterUriHint')}
             </span>
           </div>
           {syncFeedback && (
@@ -245,7 +234,7 @@ export function SettingsTab() {
               onClick={() => configureSyncMutation.mutate()}
               style={{ marginTop: 'var(--space-4)' }}
             >
-              <span>{configureSyncMutation.isPending ? 'جاري الاختبار...' : 'حفظ واختبار الاتصال'}</span>
+              <span>{configureSyncMutation.isPending ? t('admin.settings.sync.mongo.testing') : t('admin.settings.sync.mongo.saveAndTest')}</span>
             </button>
           )}
         </div>
@@ -294,8 +283,8 @@ export function SettingsTab() {
         )}
       </div>
 
-      <div className={`ok-toast${toast ? ' on' : ''}`} role="status">
-        <svg width={18} height={18} aria-hidden="true"><use href="#i-check-circle" /></svg>
+      <div className={`ok-toast${toast ? ' on' : ''}${toastType === 'err' ? ' err' : ''}`} role="status">
+        <svg width={18} height={18} aria-hidden="true"><use href={toastType === 'err' ? '#i-alert-triangle' : '#i-check-circle'} /></svg>
         <span>{toast}</span>
       </div>
     </>

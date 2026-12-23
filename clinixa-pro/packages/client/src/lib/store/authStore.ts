@@ -69,8 +69,11 @@ apiClient.interceptors.response.use(
 
     if (status === 401 && hadToken && useAuthStore.getState().status === 'authenticated') {
       useAuthStore.getState().clearSession();
-      if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-        window.location.assign('/login');
+      // HashRouter بيحط المسار في window.location.hash مش pathname — وredirect
+      // عن طريق assign() لمسار حقيقي ('/login') بيفشل في البناء النهائي
+      // المُجمّع (file://.../index.html)، فمفيش مسار حقيقي غير index.html نفسه.
+      if (typeof window !== 'undefined' && window.location.hash !== '#/login') {
+        window.location.hash = '#/login';
       }
     }
 

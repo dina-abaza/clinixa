@@ -1420,3 +1420,25 @@ html[dir="ltr"] .ok-toast { transform: translate(-50%, 12px); }
 @keyframes okIn { to { transform: translate(50%, 0); } }
 html[dir="ltr"] .ok-toast.on { animation: okInLtr .2s ease forwards; }
 @keyframes okInLtr { to { transform: translate(-50%, 0); } }
+
+/* نفس تلميح النجاح، لكن بألوان حالة الخطأ — لعرض فشل عملية بنفس الشكل العائم
+   بدل ما تختفي الرسالة أو تظهر جوّة شكل النجاح الأخضر */
+.ok-toast.err {
+  background: var(--color-status-error-bg); color: var(--color-status-error-text);
+  border: 1px solid var(--color-status-error-border);
+}
+
+/* صف تبديل وضع المزامنة في الإعدادات (SettingsTab) — نفس القيم اللي كانت
+   inline style، منقولة لـclassName بس من غير أي تغيير في الشكل */
+.sync-mode-row {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+  border: 1px solid var(--color-border); background: var(--color-bg-secondary);
+}
+.sync-mode-pill {
+  min-width: 108px; border: none; border-radius: 999px; padding: 8px 14px;
+  font-weight: 700; background: var(--color-bg-muted); color: var(--color-text-primary);
+  cursor: pointer;
+}
+.sync-mode-pill.on { background: #10b981; color: #ffffff; }
+.sync-mode-pill:disabled { cursor: not-allowed; opacity: .65; }

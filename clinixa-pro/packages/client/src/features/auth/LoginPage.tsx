@@ -9,7 +9,7 @@ import { postLogin } from '../../lib/api/auth';
 import { useDocumentDirection } from '../../lib/i18n/useDocumentDirection';
 import { useTheme } from '../../lib/theme/useTheme';
 import { useAuthStore } from '../../lib/store/authStore';
-import { markSetupComplete } from '../../lib/setupState';
+import { isSetupComplete, markSetupComplete } from '../../lib/setupState';
 import { BrandLogo } from '../../components/BrandLogo';
 import { AuthScreenTools } from '../../components/AuthScreenTools';
 
@@ -188,20 +188,24 @@ export function LoginPage() {
               <span>{t('login.success')}</span>
             </div>
 
-            <div style={{ margin: 'var(--space-5) 0 var(--space-4)', borderTop: '1px solid var(--color-border)' }} />
+            {!isSetupComplete() && (
+              <>
+                <div style={{ margin: 'var(--space-5) 0 var(--space-4)', borderTop: '1px solid var(--color-border)' }} />
 
-            <div style={{ textAlign: 'center' }}>
-              <Link
-                to="/setup"
-                className="btn btn-secondary"
-                style={{ width: '100%', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 'var(--space-2)' }}
-              >
-                <svg width={18} height={18} aria-hidden="true">
-                  <use href="#i-building" />
-                </svg>
-                <span>{t('login.createClinic')}</span>
-              </Link>
-            </div>
+                <div style={{ textAlign: 'center' }}>
+                  <Link
+                    to="/setup"
+                    className="btn btn-secondary"
+                    style={{ width: '100%', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 'var(--space-2)' }}
+                  >
+                    <svg width={18} height={18} aria-hidden="true">
+                      <use href="#i-building" />
+                    </svg>
+                    <span>{t('login.createClinic')}</span>
+                  </Link>
+                </div>
+              </>
+            )}
           </form>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import { useAuthStore } from '../../lib/store/authStore';
 import { hasPermission } from '../../lib/permissions';
 import { getAvatarColorClass, getAvatarInitials } from '../../lib/avatar';
 import { EditPatientModal } from './EditPatientModal';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { MedicalRecordTab } from './MedicalRecordTab';
 import { PatientFinanceTab } from './PatientFinanceTab';
 
@@ -31,6 +32,14 @@ export function PatientProfilePage() {
 
   const [tab, setTab] = useState<Tab>('overview');
   const [showEdit, setShowEdit] = useState(false);
+  const [showDeactivateConfirm, setShowDeactivateConfirm] = useState(false);
+  const [toast, setToast] = useState<{ text: string; type: 'ok' | 'err' } | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 2800);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   const patientQuery = useQuery({
     queryKey: ['patient', id],
@@ -44,6 +53,7 @@ export function PatientProfilePage() {
       queryClient.invalidateQueries({ queryKey: ['patient', id] });
       queryClient.invalidateQueries({ queryKey: ['patients'] });
     },
+    onError: () => setToast({ text: t('patients.toasts.toggleActiveFailed'), type: 'err' }),
   });
 
   if (patientQuery.isLoading) {
@@ -118,7 +128,10 @@ export function PatientProfilePage() {
               type="button"
               className="btn btn-danger-soft btn-inline"
               disabled={toggleActiveMutation.isPending}
-              onClick={() => toggleActiveMutation.mutate(!patient.is_active)}
+              onClick={() => {
+                if (patient.is_active) setShowDeactivateConfirm(true);
+                else toggleActiveMutation.mutate(true);
+              }}
             >
               <svg width={18} height={18} aria-hidden="true"><use href="#i-user-x" /></svg>
               <span>{patient.is_active ? t('patients.deactivate') : t('patients.activate')}</span>
@@ -126,6 +139,21 @@ export function PatientProfilePage() {
           )}
         </div>
       </div>
+
+      {showDeactivateConfirm && (
+        <ConfirmDialog
+          title={t('patients.deactivateConfirm.title', { name: patient.name_ar })}
+          message={t('patients.deactivateConfirm.message')}
+          confirmLabel={t('patients.deactivate')}
+          danger
+          pending={toggleActiveMutation.isPending}
+          onConfirm={() => {
+            toggleActiveMutation.mutate(false);
+            setShowDeactivateConfirm(false);
+          }}
+          onClose={() => setShowDeactivateConfirm(false)}
+        />
+      )}
 
       <div className="tabs" role="tablist">
         <button type="button" className="tab" role="tab" aria-selected={tab === 'overview'} onClick={() => setTab('overview')}>
@@ -191,6 +219,11 @@ export function PatientProfilePage() {
       )}
 
       {showEdit && <EditPatientModal patient={patient} onClose={() => setShowEdit(false)} onUpdated={handleUpdated} />}
+
+      <div className={`ok-toast${toast ? ' on' : ''}${toast?.type === 'err' ? ' err' : ''}`} role="status">
+        <svg width={18} height={18} aria-hidden="true"><use href={toast?.type === 'err' ? '#i-alert-circle' : '#i-check-circle'} /></svg>
+        <span>{toast?.text}</span>
+      </div>
     </>
   );
 }
